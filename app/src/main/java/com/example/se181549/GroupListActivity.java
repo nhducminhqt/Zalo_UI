@@ -41,7 +41,7 @@ public class GroupListActivity extends AppCompatActivity {
         recyclerViewGroups.setLayoutManager(new LinearLayoutManager(this));
 
         // Get groups from GroupManager
-        groupList = GroupManager.getInstance().getGroupList();
+        groupList = GroupManager.getInstance(this).getGroupList();
 
         // Setup adapter
         groupAdapter = new GroupAdapter(this, groupList);

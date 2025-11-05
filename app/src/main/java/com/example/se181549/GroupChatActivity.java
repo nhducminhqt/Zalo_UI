@@ -77,7 +77,7 @@ public class GroupChatActivity extends AppCompatActivity {
         recyclerViewMessages.setLayoutManager(new LinearLayoutManager(this));
         
         // Load messages from MessageManager
-        messageList = MessageManager.getInstance().getMessagesForGroup(currentGroup.getId());
+        messageList = MessageManager.getInstance(this).getMessagesForGroup(currentGroup.getId());
         
         messageAdapter = new MessageAdapter(this, messageList);
         recyclerViewMessages.setAdapter(messageAdapter);
@@ -172,20 +172,22 @@ public class GroupChatActivity extends AppCompatActivity {
             return;
         }
 
-        // Create new message
+        // Create new message with groupId
         Message newMessage = new Message(
             String.valueOf(System.currentTimeMillis()),
+            currentGroup.getId(),
             messageContent,
             "Bạn",
             "current_user",
-            System.currentTimeMillis(),
-            Message.TYPE_SENT
+            System.currentTimeMillis()
         );
+        newMessage.setType(Message.TYPE_SENT);
 
         // Add to MessageManager (this will also update the group's last message)
-        MessageManager.getInstance().addMessage(currentGroup.getId(), newMessage);
+        MessageManager.getInstance(this).addMessage(currentGroup.getId(), newMessage);
 
-        // Notify adapter
+        // Add to local list and notify adapter
+        messageList.add(newMessage);
         messageAdapter.notifyItemInserted(messageList.size() - 1);
         recyclerViewMessages.scrollToPosition(messageList.size() - 1);
 

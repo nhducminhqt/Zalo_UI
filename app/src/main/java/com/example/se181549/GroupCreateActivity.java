@@ -121,7 +121,7 @@ public class GroupCreateActivity extends AppCompatActivity {
         newGroup.setLastMessageTime(System.currentTimeMillis());
 
         // Add to GroupManager
-        GroupManager.getInstance().addGroup(newGroup);
+        GroupManager.getInstance(this).addGroup(newGroup);
 
         // Show success message
         Toast.makeText(this, "Đã tạo nhóm: " + groupName, Toast.LENGTH_SHORT).show();
