@@ -99,6 +99,22 @@ public class GroupChatActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Reload group info in case name or avatar changed
+        Group updatedGroup = GroupManager.getInstance(this).getGroupById(currentGroup.getId());
+        if (updatedGroup == null) {
+            // Group was deleted
+            Toast.makeText(this, "Nhóm đã bị xóa", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        
+        // Update currentGroup and UI
+        currentGroup = updatedGroup;
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(currentGroup.getName());
+        }
+        tvGroupInfo.setText(currentGroup.getMemberCount() + " thành viên");
+        
         // Reload background in case it was changed
         loadChatBackground();
     }

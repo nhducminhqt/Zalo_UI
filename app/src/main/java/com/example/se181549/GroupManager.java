@@ -48,6 +48,39 @@ public class GroupManager {
         groupDAO.updateGroupLastMessage(groupId, message, timestamp);
     }
 
+    public void deleteGroup(String groupId) {
+        groupDAO.deleteGroup(groupId);
+    }
+
+    public void updateGroupName(String groupId, String newName) {
+        groupDAO.updateGroupName(groupId, newName);
+    }
+
+    public void updateGroupAvatar(String groupId, String avatarUri) {
+        groupDAO.updateGroupAvatar(groupId, avatarUri);
+    }
+
+    public void addMemberToGroup(String groupId, String contactId) {
+        // Ensure contact exists
+        Contact contact = contactDAO.getContactById(contactId);
+        if (contact == null) {
+            throw new IllegalArgumentException("Contact not found: " + contactId);
+        }
+        groupDAO.addMemberToGroup(groupId, contactId);
+    }
+
+    public void removeMemberFromGroup(String groupId, String contactId) {
+        groupDAO.removeMemberFromGroup(groupId, contactId);
+    }
+
+    public Group getGroupById(String groupId) {
+        return groupDAO.getGroupById(groupId);
+    }
+
+    public List<Contact> getAllContacts() {
+        return contactDAO.getAllContacts();
+    }
+
     private void loadSampleGroupsIfNeeded() {
         // Only load sample data if database is empty
         if (groupDAO.getAllGroups().isEmpty()) {

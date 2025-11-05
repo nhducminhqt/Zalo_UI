@@ -1,16 +1,19 @@
 package com.example.se181549;
 
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.cardview.widget.CardView;
@@ -27,6 +30,8 @@ public class GroupSettingsActivity extends AppCompatActivity {
     private CardView cardViewMembers;
     private CardView cardChangeAvatar;
     private CardView cardChangeChatBackground;
+    private CardView cardEditGroupName;
+    private CardView cardDeleteGroup;
     
     // ActivityResultLauncher cho việc chọn ảnh đại diện
     private ActivityResultLauncher<Intent> avatarPickerLauncher;
@@ -64,6 +69,8 @@ public class GroupSettingsActivity extends AppCompatActivity {
         cardViewMembers = findViewById(R.id.cardViewMembers);
         cardChangeAvatar = findViewById(R.id.cardChangeAvatar);
         cardChangeChatBackground = findViewById(R.id.cardChangeChatBackground);
+        cardEditGroupName = findViewById(R.id.cardEditGroupName);
+        cardDeleteGroup = findViewById(R.id.cardDeleteGroup);
 
         // Display group info
         tvGroupName.setText(currentGroup.getName());
@@ -105,6 +112,22 @@ public class GroupSettingsActivity extends AppCompatActivity {
                 changeGroupAvatar();
             }
         });
+
+        // Edit group name
+        cardEditGroupName.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showEditGroupNameDialog();
+            }
+        });
+
+        // Delete group
+        cardDeleteGroup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showDeleteGroupConfirmation();
+            }
+        });
     }
 
     private void initializeImagePickers() {
@@ -123,9 +146,12 @@ public class GroupSettingsActivity extends AppCompatActivity {
                         TextView tvAvatarLetter = findViewById(R.id.tvAvatarLetter);
                         tvAvatarLetter.setVisibility(View.GONE);
                         
-                        Toast.makeText(this, "Đã cập nhật ảnh đại diện", Toast.LENGTH_SHORT).show();
+                        // Lưu avatar vào database
+                        GroupManager.getInstance(GroupSettingsActivity.this)
+                            .updateGroupAvatar(currentGroup.getId(), selectedImageUri.toString());
+                        currentGroup.setAvatarUrl(selectedImageUri.toString());
                         
-                        // Trong app thực tế, bạn sẽ lưu URI này vào database hoặc upload lên server
+                        Toast.makeText(this, "Đã cập nhật ảnh đại diện", Toast.LENGTH_SHORT).show();
                     }
                 }
             }
@@ -177,5 +203,89 @@ public class GroupSettingsActivity extends AppCompatActivity {
         Intent intent = new Intent(Intent.ACTION_PICK);
         intent.setType("image/*");
         backgroundPickerLauncher.launch(intent);
+    }
+
+    private void showEditGroupNameDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Đổi tên nhóm");
+        
+        // Create EditText
+        final EditText input = new EditText(this);
+        input.setText(currentGroup.getName());
+        input.setSelection(input.getText().length());
+        input.setPadding(50, 30, 50, 30);
+        builder.setView(input);
+        
+        builder.setPositiveButton("Lưu", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                String newName = input.getText().toString().trim();
+                if (newName.isEmpty()) {
+                    Toast.makeText(GroupSettingsActivity.this, 
+                        "Tên nhóm không được để trống", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                
+                // Update in database
+                GroupManager.getInstance(GroupSettingsActivity.this)
+                    .updateGroupName(currentGroup.getId(), newName);
+                
+                // Update UI
+                currentGroup.setName(newName);
+                tvGroupName.setText(newName);
+                
+                // Update avatar letter
+                String firstLetter = newName.substring(0, 1).toUpperCase();
+                TextView tvAvatarLetter = findViewById(R.id.tvAvatarLetter);
+                tvAvatarLetter.setText(firstLetter);
+                
+                Toast.makeText(GroupSettingsActivity.this, 
+                    "Đã cập nhật tên nhóm", Toast.LENGTH_SHORT).show();
+            }
+        });
+        
+        builder.setNegativeButton("Hủy", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                dialog.cancel();
+            }
+        });
+        
+        builder.show();
+    }
+
+    private void showDeleteGroupConfirmation() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Xóa nhóm");
+        builder.setMessage("Bạn có chắc chắn muốn xóa nhóm \"" + currentGroup.getName() + 
+            "\"? Tất cả tin nhắn sẽ bị xóa vĩnh viễn.");
+        
+        builder.setPositiveButton("Xóa", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                // Delete group from database
+                GroupManager.getInstance(GroupSettingsActivity.this)
+                    .deleteGroup(currentGroup.getId());
+                
+                Toast.makeText(GroupSettingsActivity.this, 
+                    "Đã xóa nhóm", Toast.LENGTH_SHORT).show();
+                
+                // Close all activities and return to group list
+                setResult(RESULT_OK);
+                finish();
+            }
+        });
+        
+        builder.setNegativeButton("Hủy", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                dialog.cancel();
+            }
+        });
+        
+        // Set red color for delete button
+        AlertDialog dialog = builder.create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xFFF44336);
     }
 }

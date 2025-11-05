@@ -22,27 +22,39 @@ public class GroupDAO {
 
     public long insertGroup(Group group) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(DatabaseHelper.GROUP_ID, group.getId());
-        values.put(DatabaseHelper.GROUP_NAME, group.getName());
-        values.put(DatabaseHelper.GROUP_LAST_MESSAGE, group.getLastMessage());
-        values.put(DatabaseHelper.GROUP_LAST_MESSAGE_TIME, group.getLastMessageTime());
-        values.put(DatabaseHelper.GROUP_UNREAD_COUNT, group.getUnreadCount());
         
-        long result = db.insert(DatabaseHelper.TABLE_GROUPS, null, values);
-        
-        // Insert group members
-        if (result != -1 && group.getMembers() != null) {
-            for (Contact member : group.getMembers()) {
-                ContentValues memberValues = new ContentValues();
-                memberValues.put(DatabaseHelper.GM_GROUP_ID, group.getId());
-                memberValues.put(DatabaseHelper.GM_CONTACT_ID, member.getId());
-                db.insert(DatabaseHelper.TABLE_GROUP_MEMBERS, null, memberValues);
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(DatabaseHelper.GROUP_ID, group.getId());
+            values.put(DatabaseHelper.GROUP_NAME, group.getName());
+            values.put(DatabaseHelper.GROUP_LAST_MESSAGE, group.getLastMessage());
+            values.put(DatabaseHelper.GROUP_LAST_MESSAGE_TIME, group.getLastMessageTime());
+            values.put(DatabaseHelper.GROUP_UNREAD_COUNT, group.getUnreadCount());
+            
+            // Add avatar URI if exists
+            if (group.getAvatarUrl() != null && !group.getAvatarUrl().isEmpty()) {
+                values.put(DatabaseHelper.GROUP_AVATAR_URI, group.getAvatarUrl());
             }
+            
+            long result = db.insert(DatabaseHelper.TABLE_GROUPS, null, values);
+            
+            // Insert group members
+            if (result != -1 && group.getMembers() != null) {
+                for (Contact member : group.getMembers()) {
+                    ContentValues memberValues = new ContentValues();
+                    memberValues.put(DatabaseHelper.GM_GROUP_ID, group.getId());
+                    memberValues.put(DatabaseHelper.GM_CONTACT_ID, member.getId());
+                    db.insert(DatabaseHelper.TABLE_GROUP_MEMBERS, null, memberValues);
+                }
+            }
+            
+            db.setTransactionSuccessful();
+            return result;
+        } finally {
+            db.endTransaction();
+            db.close();
         }
-        
-        db.close();
-        return result;
     }
 
     public List<Group> getAllGroups() {
@@ -95,6 +107,13 @@ public class GroupDAO {
         long lastMessageTime = cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.GROUP_LAST_MESSAGE_TIME));
         int unreadCount = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.GROUP_UNREAD_COUNT));
         
+        // Load avatar URI if exists
+        String avatarUri = null;
+        int avatarIndex = cursor.getColumnIndex(DatabaseHelper.GROUP_AVATAR_URI);
+        if (avatarIndex != -1 && !cursor.isNull(avatarIndex)) {
+            avatarUri = cursor.getString(avatarIndex);
+        }
+        
         // Load group members
         List<Contact> members = getGroupMembers(id, db);
         
@@ -102,6 +121,9 @@ public class GroupDAO {
         group.setLastMessage(lastMessage);
         group.setLastMessageTime(lastMessageTime);
         group.setUnreadCount(unreadCount);
+        if (avatarUri != null) {
+            group.setAvatarUrl(avatarUri);
+        }
         
         return group;
     }
@@ -161,24 +183,91 @@ public class GroupDAO {
         return result;
     }
 
-    public int deleteGroup(String id) {
+    public int updateGroupName(String groupId, String newName) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DatabaseHelper.GROUP_NAME, newName);
         
-        // Delete group members first (foreign key constraint)
-        db.delete(
-            DatabaseHelper.TABLE_GROUP_MEMBERS,
-            DatabaseHelper.GM_GROUP_ID + "=?",
-            new String[]{id}
-        );
-        
-        // Delete group
-        int result = db.delete(
+        int result = db.update(
             DatabaseHelper.TABLE_GROUPS,
+            values,
             DatabaseHelper.GROUP_ID + "=?",
-            new String[]{id}
+            new String[]{groupId}
         );
         db.close();
         return result;
+    }
+
+    public int updateGroupAvatar(String groupId, String avatarUri) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DatabaseHelper.GROUP_AVATAR_URI, avatarUri);
+        
+        int result = db.update(
+            DatabaseHelper.TABLE_GROUPS,
+            values,
+            DatabaseHelper.GROUP_ID + "=?",
+            new String[]{groupId}
+        );
+        db.close();
+        return result;
+    }
+
+    public long addMemberToGroup(String groupId, String contactId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DatabaseHelper.GM_GROUP_ID, groupId);
+        values.put(DatabaseHelper.GM_CONTACT_ID, contactId);
+        
+        long result = db.insert(DatabaseHelper.TABLE_GROUP_MEMBERS, null, values);
+        db.close();
+        return result;
+    }
+
+    public int removeMemberFromGroup(String groupId, String contactId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        
+        int result = db.delete(
+            DatabaseHelper.TABLE_GROUP_MEMBERS,
+            DatabaseHelper.GM_GROUP_ID + "=? AND " + DatabaseHelper.GM_CONTACT_ID + "=?",
+            new String[]{groupId, contactId}
+        );
+        db.close();
+        return result;
+    }
+
+    public int deleteGroup(String id) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        
+        db.beginTransaction();
+        try {
+            // Delete messages first
+            db.delete(
+                DatabaseHelper.TABLE_MESSAGES,
+                DatabaseHelper.MESSAGE_GROUP_ID + "=?",
+                new String[]{id}
+            );
+            
+            // Delete group members
+            db.delete(
+                DatabaseHelper.TABLE_GROUP_MEMBERS,
+                DatabaseHelper.GM_GROUP_ID + "=?",
+                new String[]{id}
+            );
+            
+            // Delete group
+            int result = db.delete(
+                DatabaseHelper.TABLE_GROUPS,
+                DatabaseHelper.GROUP_ID + "=?",
+                new String[]{id}
+            );
+            
+            db.setTransactionSuccessful();
+            return result;
+        } finally {
+            db.endTransaction();
+            db.close();
+        }
     }
 
     public void deleteAllGroups() {

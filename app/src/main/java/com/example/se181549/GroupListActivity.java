@@ -73,6 +73,9 @@ public class GroupListActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         // Refresh the list when returning to this activity
+        // Reload from database to reflect any changes (edit/delete)
+        groupList.clear();
+        groupList.addAll(GroupManager.getInstance(this).getGroupList());
         if (groupAdapter != null) {
             groupAdapter.notifyDataSetChanged();
         }
