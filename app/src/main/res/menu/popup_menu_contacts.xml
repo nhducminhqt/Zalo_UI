@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <item
+        android:id="@+id/popup_create_group"
+        android:title="Tạo nhóm"
+        android:icon="@android:drawable/ic_menu_add" />
+    
+    <item
+        android:id="@+id/popup_add_contact"
+        android:title="Thêm liên hệ"
+        android:icon="@android:drawable/ic_input_add" />
+    
+    <item
+        android:id="@+id/popup_scan_qr"
+        android:title="Quét mã QR"
+        android:icon="@android:drawable/ic_menu_camera" />
+    
+</menu>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    
+    <item
+        android:id="@+id/action_view_members"
+        android:title="Xem thành viên"
+        android:icon="@android:drawable/ic_menu_myplaces"
+        app:showAsAction="never" />
+    
+    <item
+        android:id="@+id/action_group_settings"
+        android:title="Cài đặt nhóm"
+        android:icon="@android:drawable/ic_menu_manage"
+        app:showAsAction="ifRoom" />
+    
+    <item
+        android:id="@+id/action_group_info"
+        android:title="Thông tin nhóm"
+        android:icon="@android:drawable/ic_menu_info_details"
+        app:showAsAction="never" />
+    
+</menu>
